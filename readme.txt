@@ -43,7 +43,7 @@ Submissions are encrypted at rest and deleted when your plan's history period en
 == Installation ==
 
 1. Install and activate the plugin from Plugins → Add New (search for "Formcrier").
-2. In Formcrier, go to API keys and create a secret key.
+2. In Formcrier, go to Integrations & API keys and create a secret key.
 3. Paste it in Settings → Formcrier and press Save and check. You'll see which workspace and site the plugin is connected to.
 4. Switch on the forms you want alerts for, then press Send test alert.
 

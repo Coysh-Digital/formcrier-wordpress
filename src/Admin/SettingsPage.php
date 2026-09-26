@@ -111,7 +111,7 @@ final class SettingsPage {
 			// The field shows a placeholder once a key is saved; left empty, the saved key stays.
 			if ( '' !== $key ) {
 				if ( 0 !== strpos( $key, 'sk_live_' ) ) {
-					self::finish( 'error', __( 'That isn\'t a secret key. Secret keys start with sk_live_. Make one in Formcrier under API keys.', 'formcrier' ) );
+					self::finish( 'error', __( 'That isn\'t a secret key. Secret keys start with sk_live_. Make one in Formcrier under Integrations & API keys.', 'formcrier' ) );
 				}
 				$values['api_key'] = $key;
 			} elseif ( ! empty( $_POST['remove_key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification

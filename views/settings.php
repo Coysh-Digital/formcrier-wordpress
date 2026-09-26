@@ -54,7 +54,7 @@ $formcrier_sites     = $formcrier_connected ? (array) ( $connection['sites'] ?? 
 							printf(
 								/* translators: %s: link to API keys */
 								esc_html__( 'Make a secret key in Formcrier under %s, and paste it here. The plugin needs the Starter plan or above.', 'formcrier' ),
-								'<a href="https://formcrier.com/app/api-keys" target="_blank" rel="noopener">' . esc_html__( 'API keys', 'formcrier' ) . '</a>'
+								'<a href="https://formcrier.com/app/developers" target="_blank" rel="noopener">' . esc_html__( 'Integrations & API keys', 'formcrier' ) . '</a>'
 							);
 							?>
 						</p>

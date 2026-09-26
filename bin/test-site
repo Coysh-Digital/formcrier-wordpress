@@ -15,6 +15,6 @@ ddev wp plugin install contact-form-7 ninja-forms wpforms-lite fluentform formid
 ddev wp plugin activate formcrier
 
 echo
-echo "Now make a secret key in the local Formcrier app (API keys) and paste it in"
+echo "Now make a secret key in the local Formcrier app (Integrations & API keys) and paste it in"
 echo "https://formcrier-wp.ddev.site/wp-admin/options-general.php?page=formcrier"
 echo "Gravity Forms and Elementor Pro need licences: upload them to wordpress/wp-content/plugins."

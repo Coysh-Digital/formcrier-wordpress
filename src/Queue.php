@@ -119,7 +119,8 @@ final class Queue {
 		}
 
 		// Forms switched off in Formcrier aren't sent, like the script. Unknown forms are: Formcrier adds them.
-		if ( ! FormSync::is_enabled( $capture->ref ) ) {
+		// An old "off" is checked again from the queue (send()), in case it was switched on since.
+		if ( ! FormSync::is_enabled( $capture->ref ) && FormSync::is_fresh() ) {
 			return;
 		}
 
@@ -219,8 +220,16 @@ final class Queue {
 			return;
 		}
 
-		$payload  = json_decode( (string) $row['payload'], true );
-		$response = ( new Client() )->submit( is_array( $payload ) ? $payload : array(), (string) $row['uuid'] );
+		$payload = json_decode( (string) $row['payload'], true );
+		$payload = is_array( $payload ) ? $payload : array();
+
+		if ( ! FormSync::should_send( (string) ( $payload['form']['external_ref'] ?? '' ) ) ) {
+			$wpdb->delete( $table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+			return;
+		}
+
+		$response = ( new Client() )->submit( $payload, (string) $row['uuid'] );
 		$attempts = (int) $row['attempts'] + 1;
 		$outcome  = self::outcome( $response, $attempts );
 

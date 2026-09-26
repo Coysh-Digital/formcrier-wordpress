@@ -25,6 +25,11 @@ final class FormSync {
 
 	const OPTION = 'formcrier_forms';
 
+	const SYNCED_AT = 'formcrier_forms_synced_at';
+
+	/** How long a "switched off" answer is trusted before checking again. */
+	const FRESH_FOR = 600;
+
 	/**
 	 * Hooks.
 	 */
@@ -102,6 +107,7 @@ final class FormSync {
 				);
 			}
 			update_option( self::OPTION, $known, false );
+			update_option( self::SYNCED_AT, time(), false );
 		} elseif ( $response->blocks_sending() ) {
 			Connection::block( $response );
 		}
@@ -121,9 +127,9 @@ final class FormSync {
 	}
 
 	/**
-	 * Whether a form's submissions should be sent. Forms Formcrier hasn't seen yet
-	 * are sent, and Formcrier decides (it adds them, switched off unless the site
-	 * listens to all forms).
+	 * Whether a form's submissions should be sent, from what we last heard. Forms
+	 * Formcrier hasn't seen yet are sent, and Formcrier decides (it adds them,
+	 * switched off unless the site listens to all forms).
 	 *
 	 * @param string $ref Form reference.
 	 */
@@ -131,6 +137,32 @@ final class FormSync {
 		$known = self::known();
 
 		return ! isset( $known[ $ref ] ) || $known[ $ref ]['enabled'];
+	}
+
+	/**
+	 * Whether a switched-off answer is recent enough to trust.
+	 */
+	public static function is_fresh(): bool {
+		return time() - (int) get_option( self::SYNCED_AT, 0 ) < self::FRESH_FOR;
+	}
+
+	/**
+	 * Whether to send, checking with Formcrier first when a form looked switched off
+	 * but we haven't asked for a while (it may have been switched on in the dashboard).
+	 * Runs from the queue, never while the visitor waits.
+	 *
+	 * @param string $ref Form reference.
+	 */
+	public static function should_send( string $ref ): bool {
+		if ( self::is_enabled( $ref ) ) {
+			return true;
+		}
+
+		if ( ! self::is_fresh() ) {
+			self::run();
+		}
+
+		return self::is_enabled( $ref );
 	}
 
 	/**

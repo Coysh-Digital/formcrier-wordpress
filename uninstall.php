@@ -15,7 +15,7 @@ function formcrier_uninstall_site(): void {
 
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}formcrier_queue" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
 
-	foreach ( array( 'formcrier_settings', 'formcrier_forms', 'formcrier_log', 'formcrier_blocked', 'formcrier_db_version' ) as $option ) {
+	foreach ( array( 'formcrier_settings', 'formcrier_forms', 'formcrier_forms_synced_at', 'formcrier_log', 'formcrier_blocked', 'formcrier_db_version' ) as $option ) {
 		delete_option( $option );
 	}
 	delete_transient( 'formcrier_me' );

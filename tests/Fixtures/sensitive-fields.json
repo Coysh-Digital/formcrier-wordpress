@@ -1,0 +1,29 @@
+{
+    "_comment": "Shared by App\\Ingestion\\SensitiveDataFilter and the WordPress and Craft plugins' copies. Each plugin's tests read this file (copied into the plugin repo); keep them in step.",
+    "cases": [
+        {"key": "your-name", "type": "text", "value": "Tom Price", "drop": false},
+        {"key": "email", "type": "email", "value": "tom@example.com", "drop": false},
+        {"key": "message", "type": "textarea", "value": "Please call about a boiler service", "drop": false},
+        {"key": "account", "type": "password", "value": "hunter2", "drop": true},
+        {"key": "password", "type": "text", "value": "hunter2", "drop": true},
+        {"key": "confirm_passwd", "type": "text", "value": "hunter2", "drop": true},
+        {"key": "pin", "type": "text", "value": "1234", "drop": true},
+        {"key": "_wpnonce", "type": "hidden", "value": "abc123", "drop": true},
+        {"key": "_wpcf7_unit_tag", "type": "hidden", "value": "wpcf7-f12-o1", "drop": true},
+        {"key": "g-recaptcha-response", "type": "hidden", "value": "03AGdBq2", "drop": true},
+        {"key": "CRAFT_CSRF_TOKEN", "type": "hidden", "value": "x", "drop": true},
+        {"key": "my_nonce_field", "type": "hidden", "value": "x", "drop": true},
+        {"key": "form_token", "type": "hidden", "value": "x", "drop": true},
+        {"key": "action", "type": "hidden", "value": "submit", "drop": true},
+        {"key": "card_number", "type": "text", "value": "4111", "drop": true},
+        {"key": "cvv", "type": "text", "value": "123", "drop": true},
+        {"key": "iban", "type": "text", "value": "GB29NWBK60161331926819", "drop": true},
+        {"key": "sort_code", "type": "text", "value": "60-16-13", "drop": true},
+        {"key": "sort_code", "type": "text", "value": "", "drop": false},
+        {"key": "passcode_help", "type": "textarea", "value": "I forgot my passcode and need help resetting it", "drop": false},
+        {"key": "notes", "type": "textarea", "value": "My card is 4111 1111 1111 1111 thanks", "drop": true},
+        {"key": "notes", "type": "textarea", "value": "Order 4111 1111 1111 1112 please", "drop": false},
+        {"key": "phone", "type": "tel", "value": "07700 900456", "drop": false},
+        {"key": "reference", "type": "text", "value": "4242-4242-4242-4242", "drop": true}
+    ]
+}

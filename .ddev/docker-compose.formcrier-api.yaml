@@ -1,0 +1,10 @@
+# Lets WordPress reach the local Formcrier app (ddev start in ~/www/formcrier) through DDEV's router.
+services:
+  web:
+    external_links:
+      - "ddev-router:api.formcrier.ddev.site"
+      - "ddev-router:formcrier.ddev.site"
+    # The plugin itself, mounted into the test site (a symlink would make WordPress
+    # treat every path under the project as this plugin's).
+    volumes:
+      - "../:/var/www/html/wordpress/wp-content/plugins/formcrier:ro"

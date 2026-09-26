@@ -1,0 +1,17 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 6
+    # Hook arguments come from other plugins, so the adapters check them whatever their docblocks say.
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - formcrier.php
+        - uninstall.php
+        - src
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+    ignoreErrors:
+        # The form plugins aren't installed for analysis; their classes and functions are used behind is_active().
+        - identifier: class.notFound
+        - identifier: function.notFound

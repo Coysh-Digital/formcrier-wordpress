@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Sets up the DDEV WordPress test site (https://formcrier-wp.ddev.site, admin / admin)
+# with the free form plugins. The plugin is mounted into it by
+# .ddev/docker-compose.formcrier-api.yaml, which also lets it reach the local
+# Formcrier app (start that with `ddev start` in the Formcrier repo first).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+ddev start
+[ -f wordpress/wp-load.php ] || ddev wp core download --path=wordpress
+ddev wp core is-installed 2>/dev/null || ddev wp core install --url=https://formcrier-wp.ddev.site \
+    --title="Acme Plumbing" --admin_user=admin --admin_password=admin \
+    --admin_email=dave@acmeplumbing.co.uk --skip-email
+ddev wp plugin install contact-form-7 ninja-forms wpforms-lite fluentform formidable --activate
+ddev wp plugin activate formcrier
+
+echo
+echo "Now make a secret key in the local Formcrier app (API keys) and paste it in"
+echo "https://formcrier-wp.ddev.site/wp-admin/options-general.php?page=formcrier"
+echo "Gravity Forms and Elementor Pro need licences: upload them to wordpress/wp-content/plugins."

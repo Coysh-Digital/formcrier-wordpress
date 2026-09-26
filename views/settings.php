@@ -1,0 +1,207 @@
+<?php
+/**
+ * Settings → Formcrier.
+ *
+ * @package Formcrier
+ *
+ * @var bool                                                          $has_key
+ * @var array<string, mixed>|null                                     $connection
+ * @var array<string, mixed>|null                                     $site
+ * @var array<string, array{id: string, name: string, enabled: bool}> $known
+ * @var list<array{label: string, forms: list<array{ref: string, name: string, fields: array<mixed>}>}> $groups
+ * @var array{type: string, message: string}|null                     $notice
+ * @var list<array{form: string, status: string, detail: string, at: int}> $log
+ * @var int                                                           $waiting
+ */
+
+use Formcrier\WP\Connection;
+use Formcrier\WP\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+$formcrier_blocked   = Connection::blocked();
+$formcrier_connected = $has_key && ! empty( $connection['ok'] );
+$formcrier_sites     = $formcrier_connected ? (array) ( $connection['sites'] ?? array() ) : array();
+?>
+<div class="wrap">
+	<h1><?php esc_html_e( 'Formcrier', 'formcrier' ); ?></h1>
+	<p><?php esc_html_e( 'Sends your form submissions to WhatsApp, SMS, Telegram, Slack, Teams or email within seconds.', 'formcrier' ); ?></p>
+
+	<?php if ( $notice ) : ?>
+		<div class="notice notice-<?php echo esc_attr( 'error' === $notice['type'] ? 'error' : 'success' ); ?> is-dismissible"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
+	<?php endif; ?>
+
+	<?php if ( $formcrier_blocked ) : ?>
+		<div class="notice notice-error"><p><strong><?php esc_html_e( 'Submissions aren\'t being sent.', 'formcrier' ); ?></strong> <?php echo esc_html( $formcrier_blocked['message'] ); ?></p></div>
+	<?php endif; ?>
+
+	<h2><?php esc_html_e( 'Connection', 'formcrier' ); ?></h2>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<input type="hidden" name="action" value="formcrier_save">
+		<?php wp_nonce_field( 'formcrier_save' ); ?>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><label for="formcrier-key"><?php esc_html_e( 'Secret key', 'formcrier' ); ?></label></th>
+				<td>
+					<?php if ( Settings::key_from_constant() ) : ?>
+						<input type="text" id="formcrier-key" class="regular-text code" value="<?php echo esc_attr( substr( Settings::api_key(), 0, 12 ) . '…' ); ?>" disabled>
+						<p class="description"><?php esc_html_e( 'Set by FORMCRIER_API_KEY in wp-config.php.', 'formcrier' ); ?></p>
+					<?php else : ?>
+						<input type="password" id="formcrier-key" name="api_key" class="regular-text code" autocomplete="off" spellcheck="false"
+							placeholder="<?php echo esc_attr( $has_key ? substr( Settings::api_key(), 0, 12 ) . '… ' . __( '(saved)', 'formcrier' ) : 'sk_live_…' ); ?>">
+						<p class="description">
+							<?php
+							printf(
+								/* translators: %s: link to API keys */
+								esc_html__( 'Make a secret key in Formcrier under %s, and paste it here. The plugin needs the Starter plan or above.', 'formcrier' ),
+								'<a href="https://formcrier.com/app/api-keys" target="_blank" rel="noopener">' . esc_html__( 'API keys', 'formcrier' ) . '</a>'
+							);
+							?>
+						</p>
+						<?php if ( $has_key ) : ?>
+							<label><input type="checkbox" name="remove_key" value="1"> <?php esc_html_e( 'Remove the saved key', 'formcrier' ); ?></label>
+						<?php endif; ?>
+					<?php endif; ?>
+				</td>
+			</tr>
+
+			<?php if ( $has_key ) : ?>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Status', 'formcrier' ); ?></th>
+					<td>
+						<?php if ( $formcrier_connected ) : ?>
+							<p>
+								<span class="dashicons dashicons-yes-alt" style="color:#00a32a" aria-hidden="true"></span>
+								<?php
+								printf(
+									/* translators: 1: workspace name, 2: plan */
+									esc_html__( 'Connected to %1$s (%2$s plan).', 'formcrier' ),
+									'<strong>' . esc_html( (string) ( $connection['workspace']['name'] ?? '' ) ) . '</strong>',
+									esc_html( ucfirst( (string) ( $connection['workspace']['plan'] ?? '' ) ) )
+								);
+								?>
+							</p>
+						<?php else : ?>
+							<p><span class="dashicons dashicons-warning" style="color:#d63638" aria-hidden="true"></span> <?php echo esc_html( (string) ( $connection['message'] ?? '' ) ); ?></p>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php endif; ?>
+
+			<?php if ( count( $formcrier_sites ) > 1 ) : ?>
+				<tr>
+					<th scope="row"><label for="formcrier-site"><?php esc_html_e( 'Formcrier site', 'formcrier' ); ?></label></th>
+					<td>
+						<select id="formcrier-site" name="site_id">
+							<?php foreach ( $formcrier_sites as $formcrier_option ) : ?>
+								<option value="<?php echo esc_attr( (string) $formcrier_option['id'] ); ?>" <?php selected( $site && $site['id'] === $formcrier_option['id'] ); ?>><?php echo esc_html( (string) $formcrier_option['domain'] ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description"><?php esc_html_e( 'Which of your Formcrier sites this WordPress site is.', 'formcrier' ); ?></p>
+					</td>
+				</tr>
+			<?php elseif ( $site ) : ?>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Formcrier site', 'formcrier' ); ?></th>
+					<td><code><?php echo esc_html( (string) $site['domain'] ); ?></code><input type="hidden" name="site_id" value="<?php echo esc_attr( (string) $site['id'] ); ?>"></td>
+				</tr>
+			<?php endif; ?>
+
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Formcrier script', 'formcrier' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="script_also" value="1" <?php checked( Settings::script_also_installed() ); ?>> <?php esc_html_e( 'The Formcrier script is also on this site', 'formcrier' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Tells the script to leave these forms to the plugin, so you don\'t get two alerts. Better still, remove the script tag.', 'formcrier' ); ?></p>
+					<?php if ( $site && ! empty( $site['script_seen_recently'] ) && ! Settings::script_also_installed() ) : ?>
+						<p class="notice notice-warning inline" style="padding:6px 12px"><?php esc_html_e( 'The Formcrier script was seen on this site in the last day. Tick this, or remove the script, to avoid double alerts.', 'formcrier' ); ?></p>
+					<?php endif; ?>
+				</td>
+			</tr>
+		</table>
+		<?php submit_button( __( 'Save and check', 'formcrier' ) ); ?>
+	</form>
+
+	<?php if ( $formcrier_connected ) : ?>
+		<hr>
+		<h2><?php esc_html_e( 'Forms', 'formcrier' ); ?></h2>
+		<p><?php esc_html_e( 'Switch on the forms you want alerts for. New forms start switched off, unless the site listens to all forms in Formcrier.', 'formcrier' ); ?></p>
+
+		<?php if ( array() === $groups ) : ?>
+			<p><em><?php esc_html_e( 'No supported form plugin is active. Formcrier works with Contact Form 7, Gravity Forms, Ninja Forms, WPForms, Fluent Forms, Elementor Forms and Formidable Forms.', 'formcrier' ); ?></em></p>
+		<?php endif; ?>
+
+		<?php foreach ( $groups as $formcrier_group ) : ?>
+			<h3><?php echo esc_html( $formcrier_group['label'] ); ?></h3>
+			<table class="widefat striped" style="max-width:800px">
+				<thead><tr><th><?php esc_html_e( 'Form', 'formcrier' ); ?></th><th style="width:140px"><?php esc_html_e( 'Alerts', 'formcrier' ); ?></th></tr></thead>
+				<tbody>
+				<?php if ( array() === $formcrier_group['forms'] ) : ?>
+					<tr><td colspan="2"><em><?php esc_html_e( 'No forms yet.', 'formcrier' ); ?></em></td></tr>
+				<?php endif; ?>
+				<?php foreach ( $formcrier_group['forms'] as $formcrier_form ) : ?>
+					<?php $formcrier_on = isset( $known[ $formcrier_form['ref'] ] ) && $known[ $formcrier_form['ref'] ]['enabled']; ?>
+					<tr>
+						<td><?php echo esc_html( '' !== $formcrier_form['name'] ? $formcrier_form['name'] : $formcrier_form['ref'] ); ?> <code style="opacity:.6"><?php echo esc_html( $formcrier_form['ref'] ); ?></code></td>
+						<td>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<input type="hidden" name="action" value="formcrier_toggle">
+								<input type="hidden" name="ref" value="<?php echo esc_attr( $formcrier_form['ref'] ); ?>">
+								<input type="hidden" name="enabled" value="<?php echo $formcrier_on ? '' : '1'; ?>">
+								<?php wp_nonce_field( 'formcrier_toggle' ); ?>
+								<button type="submit" class="button <?php echo $formcrier_on ? 'button-primary' : ''; ?>" aria-pressed="<?php echo $formcrier_on ? 'true' : 'false'; ?>">
+									<?php echo $formcrier_on ? esc_html__( 'On', 'formcrier' ) : esc_html__( 'Off', 'formcrier' ); ?>
+								</button>
+							</form>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php endforeach; ?>
+
+		<div style="display:flex;gap:8px;margin-top:16px">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+				<input type="hidden" name="action" value="formcrier_sync">
+				<?php wp_nonce_field( 'formcrier_sync' ); ?>
+				<?php submit_button( __( 'Sync forms', 'formcrier' ), 'secondary', 'submit', false ); ?>
+			</form>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+				<input type="hidden" name="action" value="formcrier_test">
+				<?php wp_nonce_field( 'formcrier_test' ); ?>
+				<?php submit_button( __( 'Send test alert', 'formcrier' ), 'secondary', 'submit', false ); ?>
+			</form>
+		</div>
+
+		<hr>
+		<h2><?php esc_html_e( 'Recent sends', 'formcrier' ); ?></h2>
+		<?php if ( $waiting > 0 ) : ?>
+			<p>
+				<?php
+				/* translators: %d: number of submissions */
+				echo esc_html( sprintf( _n( '%d submission is waiting to be sent again.', '%d submissions are waiting to be sent again.', $waiting, 'formcrier' ), $waiting ) );
+				?>
+			</p>
+		<?php endif; ?>
+		<?php if ( array() === $log ) : ?>
+			<p><em><?php esc_html_e( 'Nothing sent yet.', 'formcrier' ); ?></em></p>
+		<?php else : ?>
+			<table class="widefat striped" style="max-width:800px">
+				<thead><tr><th><?php esc_html_e( 'Form', 'formcrier' ); ?></th><th><?php esc_html_e( 'Result', 'formcrier' ); ?></th><th><?php esc_html_e( 'When', 'formcrier' ); ?></th></tr></thead>
+				<tbody>
+				<?php foreach ( $log as $formcrier_entry ) : ?>
+					<tr>
+						<td><?php echo esc_html( $formcrier_entry['form'] ); ?></td>
+						<td><?php echo 'sent' === $formcrier_entry['status'] ? esc_html__( 'Sent', 'formcrier' ) : esc_html__( 'Not sent', 'formcrier' ) . ': ' . esc_html( $formcrier_entry['detail'] ); ?></td>
+						<td>
+							<?php
+							/* translators: %s: time ago */
+							echo esc_html( sprintf( __( '%s ago', 'formcrier' ), human_time_diff( $formcrier_entry['at'] ) ) );
+							?>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php endif; ?>
+	<?php endif; ?>
+</div>

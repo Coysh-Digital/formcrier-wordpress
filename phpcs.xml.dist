@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<ruleset name="Formcrier">
+    <description>WordPress coding standards, with PSR-4 class files.</description>
+
+    <file>formcrier.php</file>
+    <file>uninstall.php</file>
+    <file>src</file>
+    <file>views</file>
+
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+    <arg name="colors"/>
+
+    <config name="testVersion" value="7.4-"/>
+    <config name="minimum_wp_version" value="6.0"/>
+
+    <rule ref="PHPCompatibilityWP"/>
+    <rule ref="WordPress">
+        <!-- Class files follow PSR-4 (src/Adapters/ContactForm7.php). -->
+        <exclude name="WordPress.Files.FileName"/>
+        <!-- Form plugins' own hook names (fluentform/…, elementor_pro/…). -->
+        <exclude name="WordPress.NamingConventions.ValidHookName"/>
+        <exclude name="Universal.Arrays.DisallowShortArraySyntax.Found"/>
+        <exclude name="Generic.Commenting.DocComment.MissingShort"/>
+    </rule>
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array" value="formcrier"/>
+        </properties>
+    </rule>
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <properties>
+            <property name="prefixes" type="array" value="formcrier,Formcrier"/>
+        </properties>
+    </rule>
+</ruleset>

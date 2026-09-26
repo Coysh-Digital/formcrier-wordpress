@@ -1,0 +1,323 @@
+<?php
+/**
+ * Sends submissions without making the visitor wait, and retries.
+ *
+ * @package Formcrier
+ */
+
+namespace Formcrier\WP;
+
+use Formcrier\WP\Api\Client;
+use Formcrier\WP\Api\Response;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Captured submissions go into the {prefix}formcrier_queue table first, so
+ * nothing is lost if Formcrier can't be reached. They're sent at the end of the
+ * request (after the visitor has their answer, where the server allows it) and
+ * retried by WP-Cron with backoff. A row is deleted once sent, or given up on.
+ */
+final class Queue {
+
+	const DB_VERSION = '1';
+
+	const RETRY_HOOK = 'formcrier_retry';
+
+	const HOUSEKEEPING_HOOK = 'formcrier_housekeeping';
+
+	/** Seconds to wait before each retry. */
+	const BACKOFF = array( 60, 300, 1800, 7200, 21600 );
+
+	/**
+	 * Row IDs to send when this request ends.
+	 *
+	 * @var list<int>
+	 */
+	private static $pending = array();
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_action( self::RETRY_HOOK, array( self::class, 'process_due' ) );
+		add_action( self::HOUSEKEEPING_HOOK, array( self::class, 'housekeeping' ) );
+
+		if ( ! wp_next_scheduled( self::HOUSEKEEPING_HOOK ) ) {
+			self::schedule_housekeeping();
+		}
+	}
+
+	/**
+	 * Hourly: send anything due whose retry event went missing.
+	 */
+	public static function schedule_housekeeping(): void {
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::HOUSEKEEPING_HOOK );
+	}
+
+	/**
+	 * The queue table's name.
+	 */
+	public static function table(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . 'formcrier_queue';
+	}
+
+	/**
+	 * Creates or updates the table (also per site on multisite, the first time the plugin runs there).
+	 */
+	public static function install(): void {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		dbDelta(
+			'CREATE TABLE ' . self::table() . " (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				uuid char(36) NOT NULL,
+				form_name varchar(190) NOT NULL DEFAULT '',
+				payload longtext NOT NULL,
+				attempts smallint(5) unsigned NOT NULL DEFAULT 0,
+				next_attempt_at datetime NOT NULL,
+				last_error varchar(190) NOT NULL DEFAULT '',
+				created_at datetime NOT NULL,
+				PRIMARY KEY  (id),
+				UNIQUE KEY uuid (uuid),
+				KEY next_attempt_at (next_attempt_at)
+			) " . $wpdb->get_charset_collate() . ';'
+		);
+
+		update_option( 'formcrier_db_version', self::DB_VERSION );
+	}
+
+	/**
+	 * Installs the table if this site hasn't got it yet.
+	 */
+	public static function maybe_install(): void {
+		if ( get_option( 'formcrier_db_version' ) !== self::DB_VERSION ) {
+			self::install();
+		}
+	}
+
+	/**
+	 * Queues a submission from an adapter, and sends it when this request ends.
+	 *
+	 * @param Capture $capture The submission.
+	 */
+	public static function push( Capture $capture ): void {
+		global $wpdb;
+
+		if ( '' === Settings::api_key() ) {
+			return;
+		}
+
+		$blocked = Connection::blocked();
+		if ( null !== $blocked ) {
+			Log::add( $capture->name, 'failed', $blocked['message'] );
+
+			return;
+		}
+
+		// Forms switched off in Formcrier aren't sent, like the script. Unknown forms are: Formcrier adds them.
+		if ( ! FormSync::is_enabled( $capture->ref ) ) {
+			return;
+		}
+
+		$capture->page_url   = $capture->page_url ?? self::referer();
+		$capture->ip         = $capture->ip ?? self::server( 'REMOTE_ADDR' );
+		$capture->user_agent = $capture->user_agent ?? self::server( 'HTTP_USER_AGENT' );
+
+		$site  = Connection::site();
+		$now   = current_time( 'mysql', true );
+		$saved = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			self::table(),
+			array(
+				'uuid'            => wp_generate_uuid4(),
+				'form_name'       => substr( $capture->name, 0, 190 ),
+				'payload'         => (string) wp_json_encode( $capture->payload( null !== $site ? (string) $site['id'] : Settings::site_id() ) ),
+				'attempts'        => 0,
+				'next_attempt_at' => $now,
+				'created_at'      => $now,
+			)
+		);
+
+		if ( ! $saved ) {
+			return;
+		}
+
+		if ( array() === self::$pending ) {
+			add_action( 'shutdown', array( self::class, 'flush' ), 1000 );
+		}
+		self::$pending[] = (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Sends this request's submissions once the visitor has their answer.
+	 */
+	public static function flush(): void {
+		if ( function_exists( 'fastcgi_finish_request' ) && ! self::is_cli() ) {
+			fastcgi_finish_request();
+		}
+
+		$ids           = self::$pending;
+		self::$pending = array();
+
+		foreach ( $ids as $id ) {
+			self::send( $id );
+		}
+	}
+
+	/**
+	 * Sends every row that's due (WP-Cron).
+	 */
+	public static function process_due(): void {
+		global $wpdb;
+
+		$table = self::table();
+		$ids   = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( "SELECT id FROM {$table} WHERE next_attempt_at <= %s ORDER BY id LIMIT 50", current_time( 'mysql', true ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+
+		foreach ( $ids as $id ) {
+			self::send( (int) $id );
+		}
+
+		self::schedule_next_retry();
+	}
+
+	/**
+	 * Housekeeping: anything overdue gets sent.
+	 */
+	public static function housekeeping(): void {
+		self::process_due();
+	}
+
+	/**
+	 * Sends one row, then deletes it or schedules a retry.
+	 *
+	 * @param int $id Row ID.
+	 */
+	public static function send( int $id ): void {
+		global $wpdb;
+
+		$table = self::table();
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! is_array( $row ) ) {
+			return;
+		}
+
+		// Claim the row so an overlapping cron run doesn't send it at the same time.
+		$claimed = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$table,
+			array( 'next_attempt_at' => gmdate( 'Y-m-d H:i:s', time() + 120 ) ),
+			array(
+				'id'              => $id,
+				'next_attempt_at' => $row['next_attempt_at'],
+			)
+		);
+		if ( 1 !== $claimed ) {
+			return;
+		}
+
+		$payload  = json_decode( (string) $row['payload'], true );
+		$response = ( new Client() )->submit( is_array( $payload ) ? $payload : array(), (string) $row['uuid'] );
+		$attempts = (int) $row['attempts'] + 1;
+		$outcome  = self::outcome( $response, $attempts );
+
+		if ( 'retry' === $outcome ) {
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$table,
+				array(
+					'attempts'        => $attempts,
+					'next_attempt_at' => gmdate( 'Y-m-d H:i:s', time() + self::BACKOFF[ $attempts - 1 ] ),
+					'last_error'      => substr( $response->message(), 0, 190 ),
+				),
+				array( 'id' => $id )
+			);
+			self::schedule_next_retry();
+
+			return;
+		}
+
+		$wpdb->delete( $table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		if ( $response->blocks_sending() ) {
+			Connection::block( $response );
+		}
+
+		Log::add( (string) $row['form_name'], 'sent' === $outcome ? 'sent' : 'failed', 'sent' === $outcome ? '' : $response->message() );
+	}
+
+	/**
+	 * What to do after an attempt: "sent", "retry" or "failed".
+	 *
+	 * @param Response $response The API's answer.
+	 * @param int      $attempts Attempts so far, including this one.
+	 */
+	public static function outcome( Response $response, int $attempts ): string {
+		if ( $response->ok() ) {
+			return 'sent';
+		}
+
+		return $response->retryable() && $attempts <= count( self::BACKOFF ) ? 'retry' : 'failed';
+	}
+
+	/**
+	 * Waiting submissions (for the settings screen).
+	 */
+	public static function waiting(): int {
+		global $wpdb;
+		$table = self::table();
+
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Schedules a cron run for the next row that's due.
+	 */
+	private static function schedule_next_retry(): void {
+		global $wpdb;
+		$table = self::table();
+		$next  = $wpdb->get_var( "SELECT MIN(next_attempt_at) FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( ! $next ) {
+			return;
+		}
+
+		$at        = max( time() + 30, (int) strtotime( $next . ' UTC' ) );
+		$scheduled = wp_next_scheduled( self::RETRY_HOOK );
+		if ( $scheduled && $scheduled <= $at ) {
+			return;
+		}
+
+		if ( $scheduled ) {
+			wp_unschedule_event( $scheduled, self::RETRY_HOOK );
+		}
+		wp_schedule_single_event( $at, self::RETRY_HOOK );
+	}
+
+	/**
+	 * The page the form was on: AJAX form plugins post to admin-ajax or the REST API, so it's the referer.
+	 */
+	private static function referer(): ?string {
+		$referer = wp_get_raw_referer();
+
+		return $referer ? esc_url_raw( $referer ) : null;
+	}
+
+	/**
+	 * A $_SERVER value, sanitised.
+	 *
+	 * @param string $key Server variable.
+	 */
+	private static function server( string $key ): ?string {
+		return isset( $_SERVER[ $key ] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER[ $key ] ) ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	}
+
+	/**
+	 * Running from WP-CLI or the command line.
+	 */
+	private static function is_cli(): bool {
+		return 'cli' === PHP_SAPI;
+	}
+}

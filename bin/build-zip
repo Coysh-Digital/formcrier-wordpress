@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Builds build/formcrier.zip for WordPress.org, leaving out everything in .distignore.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+rm -rf build && mkdir -p build/formcrier
+rsync -a --exclude-from=.distignore ./ build/formcrier/
+(cd build && zip -qr formcrier.zip formcrier)
+echo "build/formcrier.zip ($(du -h build/formcrier.zip | cut -f1))"

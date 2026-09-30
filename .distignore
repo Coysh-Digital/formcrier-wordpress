@@ -1,6 +1,7 @@
 /.git
 /.github
 /.ddev
+/.wordpress-org
 /bin
 /build
 /tests

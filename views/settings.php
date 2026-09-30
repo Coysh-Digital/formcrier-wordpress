@@ -52,9 +52,10 @@ $formcrier_sites     = $formcrier_connected ? (array) ( $connection['sites'] ?? 
 						<p class="description">
 							<?php
 							printf(
-								/* translators: %s: link to API keys */
-								esc_html__( 'Make a secret key in Formcrier under %s, and paste it here. The plugin needs the Starter plan or above.', 'formcrier' ),
-								'<a href="https://formcrier.com/app/developers" target="_blank" rel="noopener">' . esc_html__( 'Integrations & API keys', 'formcrier' ) . '</a>'
+								/* translators: 1: link to API keys, 2: link to sign up */
+								esc_html__( 'Make a secret key in Formcrier under %1$s, and paste it here. The plugin works on every plan, including Free. No account yet? %2$s.', 'formcrier' ),
+								'<a href="https://formcrier.com/app/developers" target="_blank" rel="noopener">' . esc_html__( 'Integrations & API keys', 'formcrier' ) . '</a>',
+								'<a href="https://formcrier.com/register?utm_source=wordpress-plugin&amp;utm_medium=plugin&amp;utm_campaign=settings" target="_blank" rel="noopener">' . esc_html__( 'Create one free', 'formcrier' ) . '</a>'
 							);
 							?>
 						</p>

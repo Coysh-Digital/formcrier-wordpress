@@ -1,7 +1,7 @@
 === Formcrier ===
-Contributors: formcrier
+Contributors: coyshdigital
 Tags: contact form 7, gravity forms, whatsapp, notifications, leads
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 1.0.0
@@ -28,17 +28,19 @@ Choose which forms send alerts, and where they go, in your Formcrier dashboard o
 
 You need a Formcrier account. It's free for 10 alerts a month, with unlimited email alerts and no card needed; paid plans add more alerts, sites and destinations. [Create an account](https://formcrier.com/register?utm_source=wordpress-plugin&utm_medium=plugin&utm_campaign=readme).
 
-= Privacy =
+== External services ==
 
-When a visitor submits a form you've switched on, the plugin sends Formcrier (Coysh Digital Ltd, UK):
+This plugin connects to Formcrier, a service run by Coysh Digital Ltd (UK), at https://api.formcrier.com. That's what sends the alerts, so it's needed for the plugin to do anything. Nothing is sent until you paste a Formcrier secret key into Settings → Formcrier (or define `FORMCRIER_API_KEY` in wp-config.php).
 
-* the form's name and the visitor's answers, without passwords, payment card numbers, or security and captcha tokens, which the plugin removes before sending;
-* the page the form was on;
-* the visitor's IP address and browser, which Formcrier uses only for spam checks and stores only as a salted hash.
+Once you've added a key, the plugin sends:
 
-It also sends the names and field labels of your forms (never their answers) so they appear in your dashboard.
+* **When a visitor submits a form you've switched on** (or one Formcrier hasn't seen yet): the form's name and the visitor's answers, the page the form was on, and the visitor's IP address and browser. Passwords, payment card numbers, and security and captcha tokens are removed before sending. Formcrier uses the IP address and browser only for spam checks and stores them only as a salted hash.
+* **When you save your key, open the settings screen, save a form in your form plugin, and twice a day:** the names and field labels of your forms (never their answers), so they appear in your dashboard and the plugin knows which are switched on. The key is checked at the same time.
+* **When you press Send test alert or switch a form on or off:** just that request.
 
-Submissions are encrypted at rest and deleted when your plan's history period ends. See the [privacy policy](https://formcrier.com/privacy) and [terms](https://formcrier.com/terms).
+Every request carries your site's address, so Formcrier knows which of your sites it came from. Submissions are encrypted at rest and deleted when your plan's history period ends.
+
+Formcrier's [terms of service](https://formcrier.com/terms) and [privacy policy](https://formcrier.com/privacy) apply.
 
 == Installation ==
 
@@ -73,6 +75,12 @@ Submissions wait in a queue and are sent again over the next few hours. Each is 
 = Does it slow my forms down? =
 
 No. Submissions are sent after the visitor has their answer.
+
+== Screenshots ==
+
+1. Settings → Formcrier: paste your secret key and see which workspace and site you're connected to.
+2. Your forms, from every supported form plugin, each with its own switch, and the Send test alert button.
+3. Recent sends: what was sent to Formcrier, and anything waiting to be sent again.
 
 == Changelog ==
 

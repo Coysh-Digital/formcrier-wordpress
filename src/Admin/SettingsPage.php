@@ -218,7 +218,7 @@ final class SettingsPage {
 		}
 
 		printf(
-			'<div class="notice notice-error"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
+			'<div class="notice notice-error is-dismissible"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
 			esc_html__( 'Formcrier isn\'t sending form submissions.', 'formcrier' ),
 			esc_html( $blocked['message'] ),
 			esc_url( self::url() ),

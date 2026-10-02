@@ -101,7 +101,11 @@ final class WPForms implements Adapter {
 			)
 		); // phpcs:ignore WordPress.WP.PostsPerPage -- Formcrier takes up to 200 forms per site.
 
-		foreach ( (array) $posts as $post ) {
+		foreach ( is_array( $posts ) ? $posts : array() as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+
 			$data   = function_exists( 'wpforms_decode' ) ? wpforms_decode( $post->post_content ) : json_decode( $post->post_content, true );
 			$fields = array();
 			foreach ( (array) ( $data['fields'] ?? array() ) as $id => $field ) {

@@ -176,7 +176,7 @@ final class Queue {
 
 		$table = self::table();
 		$ids   = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$wpdb->prepare( "SELECT id FROM {$table} WHERE next_attempt_at <= %s ORDER BY id LIMIT 50", current_time( 'mysql', true ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->prepare( 'SELECT id FROM %i WHERE next_attempt_at <= %s ORDER BY id LIMIT 50', $table, current_time( 'mysql', true ) )
 		);
 
 		foreach ( $ids as $id ) {
@@ -202,7 +202,7 @@ final class Queue {
 		global $wpdb;
 
 		$table = self::table();
-		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		if ( ! is_array( $row ) ) {
 			return;
 		}
@@ -278,7 +278,7 @@ final class Queue {
 		global $wpdb;
 		$table = self::table();
 
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 
 	/**
@@ -287,7 +287,7 @@ final class Queue {
 	private static function schedule_next_retry(): void {
 		global $wpdb;
 		$table = self::table();
-		$next  = $wpdb->get_var( "SELECT MIN(next_attempt_at) FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$next  = $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(next_attempt_at) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		if ( ! $next ) {
 			return;

@@ -7,6 +7,8 @@
 
 namespace Formcrier\WP\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * What came back from the Formcrier API, or why nothing did.
  */
@@ -61,7 +63,7 @@ final class Response {
 	}
 
 	/**
-	 * The key is wrong or the plan doesn't include plugins: nothing will work until that changes.
+	 * The key is wrong or the plan doesn't allow it: nothing will work until that changes.
 	 */
 	public function blocks_sending(): bool {
 		return 401 === $this->status || ( 403 === $this->status && 'plan_upgrade_required' === $this->error_code() );

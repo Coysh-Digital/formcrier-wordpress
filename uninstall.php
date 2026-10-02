@@ -27,7 +27,13 @@ function formcrier_uninstall_site(): void {
 }
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $formcrier_site_id ) {
+	$formcrier_site_ids = get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	);
+	foreach ( $formcrier_site_ids as $formcrier_site_id ) {
 		switch_to_blog( (int) $formcrier_site_id );
 		formcrier_uninstall_site();
 		restore_current_blog();

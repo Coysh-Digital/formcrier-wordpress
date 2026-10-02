@@ -7,6 +7,8 @@
 
 namespace Formcrier\WP;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * A copy of Formcrier's server-side filter (App\Ingestion\SensitiveDataFilter),
  * applied before anything leaves this site: passwords, payment card numbers

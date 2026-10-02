@@ -7,6 +7,8 @@
 
 namespace Formcrier\WP;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * What an adapter hands to the queue: the form, its fields and where it was sent from.
  */

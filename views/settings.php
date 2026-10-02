@@ -128,7 +128,7 @@ $formcrier_sites     = $formcrier_connected ? (array) ( $connection['sites'] ?? 
 		<p><?php esc_html_e( 'Switch on the forms you want alerts for. New forms start switched off, unless the site listens to all forms in Formcrier.', 'formcrier' ); ?></p>
 
 		<?php if ( array() === $groups ) : ?>
-			<p><em><?php esc_html_e( 'No supported form plugin is active. Formcrier works with Contact Form 7, Gravity Forms, Ninja Forms, WPForms, Fluent Forms, Elementor Forms and Formidable Forms.', 'formcrier' ); ?></em></p>
+			<p><em><?php esc_html_e( 'No supported form plugin is active. Formcrier works with Contact Form 7, Gravity Forms, Ninja Forms, WPForms, Fluent Forms, Elementor Pro forms and Formidable Forms.', 'formcrier' ); ?></em></p>
 		<?php endif; ?>
 
 		<?php foreach ( $groups as $formcrier_group ) : ?>

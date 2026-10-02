@@ -104,7 +104,7 @@ final class Connection {
 	}
 
 	/**
-	 * Why sending is stopped (a bad key or a plan without plugins), if it is.
+	 * Why sending is stopped (a bad key, or a plan that refuses the request), if it is.
 	 *
 	 * @return array{error: string, message: string}|null
 	 */

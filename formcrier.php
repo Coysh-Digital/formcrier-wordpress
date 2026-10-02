@@ -2,16 +2,15 @@
 /**
  * Plugin Name:       Formcrier
  * Plugin URI:        https://formcrier.com/integrations/wordpress
- * Description:       Get your website's form submissions on WhatsApp, SMS, Telegram, Slack, Teams or email within seconds. Works with Contact Form 7, Gravity Forms, Ninja Forms, WPForms, Fluent Forms, Elementor Forms and Formidable Forms.
+ * Description:       Get your website's form submissions on WhatsApp, SMS, Telegram, Slack, Teams or email within seconds. Works with Contact Form 7, Gravity Forms, Ninja Forms, WPForms, Fluent Forms, Elementor Pro forms and Formidable Forms.
  * Version:           1.0.0
- * Requires at least: 6.0
+ * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Formcrier
  * Author URI:        https://formcrier.com
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       formcrier
- * Domain Path:       /languages
  *
  * @package Formcrier
  */

@@ -33,7 +33,7 @@ final class Elementor implements Adapter {
 	 * {@inheritDoc}
 	 */
 	public function label(): string {
-		return 'Elementor Forms';
+		return 'Elementor Pro';
 	}
 
 	/**

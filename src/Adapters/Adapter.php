@@ -7,6 +7,8 @@
 
 namespace Formcrier\WP\Adapters;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * One form plugin: whether it's active, its forms, and the hook that captures
  * a submission. Form refs and field keys match the listener script's adapters

@@ -111,7 +111,15 @@ final class Connection {
 	public static function blocked(): ?array {
 		$blocked = get_option( self::BLOCKED );
 
-		return is_array( $blocked ) ? $blocked : null;
+		// A refusal only counts for the key that was refused, so a new key in wp-config.php works at once.
+		if ( ! is_array( $blocked ) || ( $blocked['key'] ?? '' ) !== self::key_id() ) {
+			return null;
+		}
+
+		return array(
+			'error'   => (string) $blocked['error'],
+			'message' => (string) $blocked['message'],
+		);
 	}
 
 	/**
@@ -125,9 +133,17 @@ final class Connection {
 			array(
 				'error'   => $response->error_code(),
 				'message' => $response->message(),
+				'key'     => self::key_id(),
 			),
 			false
 		);
+	}
+
+	/**
+	 * Identifies the current key without storing it.
+	 */
+	private static function key_id(): string {
+		return substr( hash( 'sha256', Settings::api_key() ), 0, 16 );
 	}
 
 	/**

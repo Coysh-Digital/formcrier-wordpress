@@ -22,5 +22,6 @@ final class QueueTest extends TestCase {
 		$this->assertTrue( ( new Response( 403, array( 'error' => 'plan_upgrade_required' ) ) )->blocks_sending() );
 		$this->assertFalse( ( new Response( 403, array( 'error' => 'script_disabled' ) ) )->blocks_sending() );
 		$this->assertFalse( ( new Response( 500 ) )->blocks_sending() );
+		$this->assertFalse( ( new Response( 401, array( 'error' => 'no_key' ) ) )->blocks_sending() );
 	}
 }

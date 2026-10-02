@@ -63,10 +63,11 @@ final class Response {
 	}
 
 	/**
-	 * The key is wrong or the plan doesn't allow it: nothing will work until that changes.
+	 * Formcrier refused the key, or the plan doesn't allow it: nothing will work until that changes.
+	 * No key at all isn't a refusal.
 	 */
 	public function blocks_sending(): bool {
-		return 401 === $this->status || ( 403 === $this->status && 'plan_upgrade_required' === $this->error_code() );
+		return ( 401 === $this->status && 'no_key' !== $this->error_code() ) || ( 403 === $this->status && 'plan_upgrade_required' === $this->error_code() );
 	}
 
 	/**

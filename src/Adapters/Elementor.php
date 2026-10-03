@@ -99,8 +99,18 @@ final class Elementor implements Adapter {
 	public function forms(): array {
 		global $wpdb;
 
-		// Form widgets live inside each page's Elementor data.
-		$rows  = $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_elementor_data' AND meta_value LIKE '%\"widgetType\":\"form\"%' LIMIT 200" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+		// Form widgets live inside each published page's Elementor data (revisions keep a copy too, so leave those out).
+		$rows  = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- Elementor has no API to list form widgets; this runs from cron and the settings screen only.
+			$wpdb->prepare(
+				'SELECT m.meta_value FROM %i AS m INNER JOIN %i AS p ON p.ID = m.post_id WHERE m.meta_key = %s AND p.post_status = %s AND m.meta_value LIKE %s LIMIT %d',
+				$wpdb->postmeta,
+				$wpdb->posts,
+				'_elementor_data',
+				'publish',
+				'%' . $wpdb->esc_like( '"widgetType":"form"' ) . '%',
+				200
+			)
+		);
 		$forms = array();
 
 		foreach ( (array) $rows as $json ) {

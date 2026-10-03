@@ -69,10 +69,16 @@ final class Queue {
 	 */
 	public static function install(): void {
 		global $wpdb;
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
+
+		$table = self::table();
 
 		dbDelta(
-			'CREATE TABLE ' . self::table() . " (
+			$wpdb->prepare(
+				"CREATE TABLE %i (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				uuid char(36) NOT NULL,
 				form_name varchar(190) NOT NULL DEFAULT '',
@@ -84,7 +90,9 @@ final class Queue {
 				PRIMARY KEY  (id),
 				UNIQUE KEY uuid (uuid),
 				KEY next_attempt_at (next_attempt_at)
-			) " . $wpdb->get_charset_collate() . ';'
+			) ",
+				$table
+			) . $wpdb->get_charset_collate() . ';'
 		);
 
 		update_option( 'formcrier_db_version', self::DB_VERSION );
@@ -130,7 +138,7 @@ final class Queue {
 
 		$site  = Connection::site();
 		$now   = current_time( 'mysql', true );
-		$saved = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$saved = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own queue table.
 			self::table(),
 			array(
 				'uuid'            => wp_generate_uuid4(),
@@ -175,7 +183,7 @@ final class Queue {
 		global $wpdb;
 
 		$table = self::table();
-		$ids   = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$ids   = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 			$wpdb->prepare( 'SELECT id FROM %i WHERE next_attempt_at <= %s ORDER BY id LIMIT 50', $table, current_time( 'mysql', true ) )
 		);
 
@@ -202,13 +210,13 @@ final class Queue {
 		global $wpdb;
 
 		$table = self::table();
-		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 		if ( ! is_array( $row ) ) {
 			return;
 		}
 
 		// Claim the row so an overlapping cron run doesn't send it at the same time.
-		$claimed = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$claimed = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 			$table,
 			array( 'next_attempt_at' => gmdate( 'Y-m-d H:i:s', time() + 120 ) ),
 			array(
@@ -224,7 +232,7 @@ final class Queue {
 		$payload = is_array( $payload ) ? $payload : array();
 
 		if ( ! FormSync::should_send( (string) ( $payload['form']['external_ref'] ?? '' ) ) ) {
-			$wpdb->delete( $table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->delete( $table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 
 			return;
 		}
@@ -234,7 +242,7 @@ final class Queue {
 		$outcome  = self::outcome( $response, $attempts );
 
 		if ( 'retry' === $outcome ) {
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 				$table,
 				array(
 					'attempts'        => $attempts,
@@ -248,7 +256,7 @@ final class Queue {
 			return;
 		}
 
-		$wpdb->delete( $table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->delete( $table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 
 		if ( $response->blocks_sending() ) {
 			Connection::block( $response );
@@ -278,7 +286,7 @@ final class Queue {
 		global $wpdb;
 		$table = self::table();
 
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 	}
 
 	/**
@@ -287,7 +295,7 @@ final class Queue {
 	private static function schedule_next_retry(): void {
 		global $wpdb;
 		$table = self::table();
-		$next  = $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(next_attempt_at) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$next  = $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(next_attempt_at) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own queue table.
 
 		if ( ! $next ) {
 			return;
@@ -320,7 +328,11 @@ final class Queue {
 	 * @param string $key Server variable.
 	 */
 	private static function server( string $key ): ?string {
-		return isset( $_SERVER[ $key ] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER[ $key ] ) ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( ! isset( $_SERVER[ $key ] ) || ! is_string( $_SERVER[ $key ] ) ) {
+			return null;
+		}
+
+		return sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
 	}
 
 	/**

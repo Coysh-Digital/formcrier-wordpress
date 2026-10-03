@@ -91,7 +91,14 @@ final class FluentForms implements Adapter {
 	public function forms(): array {
 		global $wpdb;
 
-		$rows  = $wpdb->get_results( "SELECT id, title, form_fields FROM {$wpdb->prefix}fluentform_forms WHERE status = 'published' ORDER BY id LIMIT 200" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Fluent Forms keeps its forms in its own table, with no API to list them from cron.
+			$wpdb->prepare(
+				'SELECT id, title, form_fields FROM %i WHERE status = %s ORDER BY id LIMIT %d',
+				$wpdb->prefix . 'fluentform_forms',
+				'published',
+				200
+			)
+		);
 		$forms = array();
 
 		foreach ( (array) $rows as $row ) {

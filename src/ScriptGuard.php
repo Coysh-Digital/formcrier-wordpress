@@ -16,17 +16,19 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ScriptGuard {
 
+	const HANDLE = 'formcrier-script-guard';
+
 	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
-		add_action( 'wp_head', array( self::class, 'print' ), 1 );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue' ) );
 	}
 
 	/**
-	 * Prints the list before the script loads.
+	 * Adds the list to the page's head, before the script loads.
 	 */
-	public static function print(): void {
+	public static function enqueue(): void {
 		if ( ! Settings::script_also_installed() || '' === Settings::api_key() ) {
 			return;
 		}
@@ -36,6 +38,9 @@ final class ScriptGuard {
 			return;
 		}
 
-		wp_print_inline_script_tag( 'window.formcrierServer = ' . wp_json_encode( $keys ) . ';' );
+		// A handle with no file of its own, so the line goes out through the script API.
+		wp_register_script( self::HANDLE, false, array(), FORMCRIER_VERSION, false );
+		wp_add_inline_script( self::HANDLE, 'window.formcrierServer = ' . wp_json_encode( $keys ) . ';' );
+		wp_enqueue_script( self::HANDLE );
 	}
 }

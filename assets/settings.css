@@ -1,0 +1,30 @@
+/* Settings → Formcrier. */
+.formcrier-ok {
+	color: #00a32a;
+}
+
+.formcrier-warning {
+	color: #d63638;
+}
+
+.formcrier-inline-notice {
+	padding: 6px 12px;
+}
+
+.formcrier-table {
+	max-width: 800px;
+}
+
+.formcrier-switch-column {
+	width: 140px;
+}
+
+.formcrier-ref {
+	opacity: 0.6;
+}
+
+.formcrier-actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 16px;
+}

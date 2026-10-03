@@ -13,7 +13,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 function formcrier_uninstall_site(): void {
 	global $wpdb;
 
-	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}formcrier_queue" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'formcrier_queue' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own table.
 
 	foreach ( array( 'formcrier_settings', 'formcrier_forms', 'formcrier_forms_synced_at', 'formcrier_log', 'formcrier_blocked', 'formcrier_db_version' ) as $option ) {
 		delete_option( $option );

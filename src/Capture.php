@@ -192,7 +192,7 @@ final class Capture {
 	 * @param string $label A label.
 	 */
 	public static function clean_label( string $label ): string {
-		$label = html_entity_decode( strip_tags( $label ), ENT_QUOTES, 'UTF-8' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- also runs without WordPress in tests.
+		$label = html_entity_decode( wp_strip_all_tags( $label ), ENT_QUOTES, 'UTF-8' );
 		$label = (string) preg_replace( '/\s+/u', ' ', $label );
 		$label = (string) preg_replace( '/[\s*:]+$/u', '', trim( $label ) );
 

@@ -1,0 +1,69 @@
+# Publishes a GitHub release to the WordPress.org plugin directory.
+#
+# To release: bump the version in formcrier.php (header and FORMCRIER_VERSION),
+# the Stable tag and changelog in readme.txt, merge to main, then publish a
+# GitHub release whose tag is the version (1.0.1). The checks run, the plugin is
+# committed to SVN under trunk and tags/1.0.1, the .wordpress-org images go to
+# assets, and the zip is attached to the release.
+#
+# Secrets: SVN_USERNAME (the WordPress.org username) and SVN_PASSWORD (the SVN
+# password from the WordPress.org profile, not the account password).
+name: Deploy to WordPress.org
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Versions match the release tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          header="$(sed -n 's/^ \* Version:[[:space:]]*//p' formcrier.php)"
+          constant="$(sed -n "s/^define( 'FORMCRIER_VERSION', '\(.*\)' );/\1/p" formcrier.php)"
+          stable="$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | tr -d '\r')"
+          echo "tag=$tag header=$header constant=$constant stable=$stable"
+          if [ "$tag" != "$header" ] || [ "$tag" != "$constant" ] || [ "$tag" != "$stable" ]; then
+            echo "::error::The release tag, the Version header, FORMCRIER_VERSION and the Stable tag must all be the same."
+            exit 1
+          fi
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - run: composer check
+
+  deploy:
+    name: Commit to SVN
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        id: deploy
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        with:
+          generate-zip: true
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: formcrier
+          ASSETS_DIR: .wordpress-org
+
+      - name: Attach the zip to the release
+        run: gh release upload "$GITHUB_REF_NAME" "${{ steps.deploy.outputs.zip-path }}" --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

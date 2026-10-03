@@ -1,0 +1,27 @@
+# Updates the listing without a release: when readme.txt or the images in
+# .wordpress-org change on main, they're committed to SVN (trunk, the stable
+# tag's readme, and assets). Use it for "Tested up to" bumps and screenshots.
+#
+# Uses the same SVN_USERNAME and SVN_PASSWORD secrets as deploy.yml.
+name: Update the WordPress.org listing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - readme.txt
+      - .wordpress-org/**
+
+jobs:
+  assets:
+    name: Commit readme and assets to SVN
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: formcrier
+          ASSETS_DIR: .wordpress-org

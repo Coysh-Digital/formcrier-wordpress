@@ -27,6 +27,12 @@ The WordPress plugin (slug `formcrier`) that sends form submissions to Formcrier
 | Test site (DDEV, WordPress plus the free form plugins) | `bin/test-site`, then https://formcrier-wp.ddev.site (admin / admin) |
 | Release zip | `bin/build-zip` → `build/formcrier.zip` |
 
+## Releasing
+
+- Bump the version in `formcrier.php` (the header and `FORMCRIER_VERSION`) and the Stable tag and changelog in `readme.txt`, merge to `main`, then publish a GitHub release tagged with the version (`1.0.1`). `.github/workflows/deploy.yml` runs `composer check`, commits the plugin to WordPress.org SVN (`trunk`, `tags/1.0.1`, the `.wordpress-org` images as `assets`) and attaches the zip to the release. It needs the `SVN_USERNAME` and `SVN_PASSWORD` repository secrets; the password is the SVN password from the WordPress.org profile. `.distignore` decides what's left out of SVN and the zip.
+- A change to `readme.txt` or `.wordpress-org` on `main` updates the listing on its own (`assets.yml`), with no release.
+- Commits, pull requests and anything published are authored by Tim alone: no co-author trailers, tool attribution or session links.
+
 ## Local testing
 
 - The test site's DDEV project is `formcrier-wp`. `FORMCRIER_API_URL` is set in `.ddev/config.yaml` (DDEV rewrites `wp-config.php`, so don't put it there), and `.ddev/docker-compose.formcrier-api.yaml` routes `api.formcrier.ddev.site` through DDEV's router to the app.

@@ -25,12 +25,17 @@
     </rule>
     <rule ref="WordPress.WP.I18n">
         <properties>
-            <property name="text_domain" type="array" value="formcrier"/>
+            <property name="text_domain" type="array">
+                <element value="formcrier"/>
+            </property>
         </properties>
     </rule>
     <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
         <properties>
-            <property name="prefixes" type="array" value="formcrier,Formcrier"/>
+            <property name="prefixes" type="array">
+                <element value="formcrier"/>
+                <element value="Formcrier"/>
+            </property>
         </properties>
     </rule>
 </ruleset>

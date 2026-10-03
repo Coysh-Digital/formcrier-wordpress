@@ -29,10 +29,18 @@ final class SettingsPage {
 	const CAPABILITY = 'manage_options';
 
 	/**
+	 * The screen's hook suffix, from add_options_page().
+	 *
+	 * @var string
+	 */
+	private static $hook = '';
+
+	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		add_action( 'admin_post_formcrier_save', array( self::class, 'save' ) );
 		add_action( 'admin_post_formcrier_toggle', array( self::class, 'toggle' ) );
 		add_action( 'admin_post_formcrier_sync', array( self::class, 'sync' ) );
@@ -45,7 +53,20 @@ final class SettingsPage {
 	 * Settings → Formcrier.
 	 */
 	public static function menu(): void {
-		add_options_page( 'Formcrier', 'Formcrier', self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
+		self::$hook = (string) add_options_page( 'Formcrier', 'Formcrier', self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
+	}
+
+	/**
+	 * The screen's stylesheet, on this screen only.
+	 *
+	 * @param string $hook_suffix The current admin screen.
+	 */
+	public static function enqueue( $hook_suffix ): void {
+		if ( '' === self::$hook || $hook_suffix !== self::$hook ) {
+			return;
+		}
+
+		wp_enqueue_style( 'formcrier-settings', plugins_url( 'assets/settings.css', FORMCRIER_FILE ), array(), FORMCRIER_VERSION );
 	}
 
 	/**
@@ -66,31 +87,31 @@ final class SettingsPage {
 			return;
 		}
 
-		$has_key    = '' !== Settings::api_key();
-		$connection = $has_key ? Connection::get() : null;
-		$site       = $has_key ? Connection::site() : null;
-		$known      = FormSync::known();
-		$groups     = array();
+		$formcrier_has_key    = '' !== Settings::api_key();
+		$formcrier_connection = $formcrier_has_key ? Connection::get() : null;
+		$formcrier_site       = $formcrier_has_key ? Connection::site() : null;
+		$formcrier_known      = FormSync::known();
+		$formcrier_groups     = array();
 
-		if ( $has_key && ! empty( $connection['ok'] ) ) {
+		if ( $formcrier_has_key && ! empty( $formcrier_connection['ok'] ) ) {
 			// Refresh the list when the screen opens, if it's more than five minutes old.
 			if ( false === get_transient( 'formcrier_synced_recently' ) ) {
 				FormSync::run();
 				set_transient( 'formcrier_synced_recently', 1, 5 * MINUTE_IN_SECONDS );
-				$known = FormSync::known();
+				$formcrier_known = FormSync::known();
 			}
 
 			foreach ( Plugin::adapters() as $adapter ) {
-				$groups[] = array(
+				$formcrier_groups[] = array(
 					'label' => $adapter->label(),
 					'forms' => $adapter->forms(),
 				);
 			}
 		}
 
-		$notice  = self::take_notice();
-		$log     = Log::all();
-		$waiting = Queue::waiting();
+		$formcrier_notice  = self::take_notice();
+		$formcrier_log     = Log::all();
+		$formcrier_waiting = Queue::waiting();
 
 		include FORMCRIER_DIR . '/views/settings.php';
 	}
@@ -99,22 +120,23 @@ final class SettingsPage {
 	 * Saves the key, the site and the script setting, then checks the key and syncs forms.
 	 */
 	public static function save(): void {
-		self::guard( 'formcrier_save' );
+		self::authorise();
+		check_admin_referer( 'formcrier_save' );
 
 		$values = array(
-			'site_id'     => isset( $_POST['site_id'] ) ? sanitize_text_field( wp_unslash( $_POST['site_id'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification
-			'script_also' => ! empty( $_POST['script_also'] ), // phpcs:ignore WordPress.Security.NonceVerification
+			'site_id'     => isset( $_POST['site_id'] ) ? sanitize_text_field( wp_unslash( $_POST['site_id'] ) ) : '',
+			'script_also' => ! empty( $_POST['script_also'] ),
 		);
 
-		if ( ! Settings::key_from_constant() && isset( $_POST['api_key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$key = trim( sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! Settings::key_from_constant() && isset( $_POST['api_key'] ) ) {
+			$key = trim( sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) );
 			// The field shows a placeholder once a key is saved; left empty, the saved key stays.
 			if ( '' !== $key ) {
 				if ( 0 !== strpos( $key, 'sk_live_' ) ) {
 					self::finish( 'error', __( 'That isn\'t a secret key. Secret keys start with sk_live_. Make one in Formcrier under Integrations & API keys.', 'formcrier' ) );
 				}
 				$values['api_key'] = $key;
-			} elseif ( ! empty( $_POST['remove_key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			} elseif ( ! empty( $_POST['remove_key'] ) ) {
 				$values['api_key'] = '';
 			}
 		}
@@ -142,10 +164,11 @@ final class SettingsPage {
 	 * Switches a form on or off in Formcrier.
 	 */
 	public static function toggle(): void {
-		self::guard( 'formcrier_toggle' );
+		self::authorise();
+		check_admin_referer( 'formcrier_toggle' );
 
-		$ref     = isset( $_POST['ref'] ) ? sanitize_text_field( wp_unslash( $_POST['ref'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$enabled = ! empty( $_POST['enabled'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		$ref     = isset( $_POST['ref'] ) ? sanitize_text_field( wp_unslash( $_POST['ref'] ) ) : '';
+		$enabled = ! empty( $_POST['enabled'] );
 		$known   = FormSync::known();
 
 		if ( ! isset( $known[ $ref ] ) ) {
@@ -176,7 +199,8 @@ final class SettingsPage {
 	 * Syncs forms now.
 	 */
 	public static function sync(): void {
-		self::guard( 'formcrier_sync' );
+		self::authorise();
+		check_admin_referer( 'formcrier_sync' );
 
 		$response = FormSync::run();
 		set_transient( 'formcrier_synced_recently', 1, 5 * MINUTE_IN_SECONDS );
@@ -188,7 +212,8 @@ final class SettingsPage {
 	 * Sends a test alert to every connected destination.
 	 */
 	public static function test(): void {
-		self::guard( 'formcrier_test' );
+		self::authorise();
+		check_admin_referer( 'formcrier_test' );
 
 		$response = ( new Client() )->test_alert();
 		if ( ! $response->ok() ) {
@@ -234,16 +259,12 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Checks the nonce and capability.
-	 *
-	 * @param string $action Nonce action.
+	 * Stops anyone who can't manage options. Each action checks its nonce right after.
 	 */
-	private static function guard( string $action ): void {
+	private static function authorise(): void {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You can\'t change Formcrier\'s settings.', 'formcrier' ), 403 );
 		}
-
-		check_admin_referer( $action );
 	}
 
 	/**

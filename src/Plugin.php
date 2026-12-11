@@ -30,6 +30,7 @@ final class Plugin {
 		'fluentforms'  => Adapters\FluentForms::class,
 		'elementor'    => Adapters\Elementor::class,
 		'formidable'   => Adapters\Formidable::class,
+		'woocommerce'  => Adapters\WooCommerce::class,
 	);
 
 	/**
@@ -47,6 +48,9 @@ final class Plugin {
 		Queue::register();
 		FormSync::register();
 		ScriptGuard::register();
+
+		// WooCommerce asks for this before init, earlier than the adapters register.
+		add_action( 'before_woocommerce_init', array( Adapters\WooCommerce::class, 'declare_compatibility' ) );
 
 		// Form plugins load in any order, so look for them once everything has loaded.
 		add_action(

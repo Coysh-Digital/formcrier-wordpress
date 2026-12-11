@@ -11,7 +11,7 @@ ddev start
 ddev wp core is-installed 2>/dev/null || ddev wp core install --url=https://formcrier-wp.ddev.site \
     --title="Acme Plumbing" --admin_user=admin --admin_password=admin \
     --admin_email=dave@acmeplumbing.co.uk --skip-email
-ddev wp plugin install contact-form-7 ninja-forms wpforms-lite fluentform formidable --activate
+ddev wp plugin install contact-form-7 ninja-forms wpforms-lite fluentform formidable woocommerce --activate
 ddev wp plugin activate formcrier
 
 echo

@@ -110,9 +110,10 @@ final class Queue {
 	/**
 	 * Queues a submission from an adapter, and sends it when this request ends.
 	 *
-	 * @param Capture $capture The submission.
+	 * @param Capture     $capture         The submission.
+	 * @param string|null $idempotency_key A stable key for something that must be sent once (an order, a booking). Without one, every push is a new submission.
 	 */
-	public static function push( Capture $capture ): void {
+	public static function push( Capture $capture, ?string $idempotency_key = null ): void {
 		global $wpdb;
 
 		if ( '' === Settings::api_key() ) {
@@ -141,7 +142,7 @@ final class Queue {
 		$saved = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own queue table.
 			self::table(),
 			array(
-				'uuid'            => wp_generate_uuid4(),
+				'uuid'            => null !== $idempotency_key && '' !== $idempotency_key ? self::uuid_for( home_url() . '|' . $idempotency_key ) : wp_generate_uuid4(),
 				'form_name'       => substr( $capture->name, 0, 190 ),
 				'payload'         => (string) wp_json_encode( $capture->payload( null !== $site ? (string) $site['id'] : Settings::site_id() ) ),
 				'attempts'        => 0,
@@ -158,6 +159,27 @@ final class Queue {
 			add_action( 'shutdown', array( self::class, 'flush' ), 1000 );
 		}
 		self::$pending[] = (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * A UUID that's the same every time for the same input (version 5 layout, SHA-1 of the input).
+	 * The queue's unique key then refuses a second copy, and Formcrier's Idempotency-Key header
+	 * stops one that was sent before.
+	 *
+	 * @param string $input What identifies the thing, including the site.
+	 */
+	public static function uuid_for( string $input ): string {
+		$hex = substr( sha1( 'formcrier|' . $input ), 0, 32 );
+
+		return sprintf(
+			'%s-%s-5%s-%s%s-%s',
+			substr( $hex, 0, 8 ),
+			substr( $hex, 8, 4 ),
+			substr( $hex, 13, 3 ),
+			dechex( ( hexdec( $hex[16] ) & 0x3 ) | 0x8 ),
+			substr( $hex, 17, 3 ),
+			substr( $hex, 20, 12 )
+		);
 	}
 
 	/**

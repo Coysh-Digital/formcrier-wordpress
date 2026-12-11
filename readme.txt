@@ -1,20 +1,20 @@
 === Formcrier ===
 Contributors: coyshdigital
-Tags: contact form 7, gravity forms, whatsapp, notifications, leads
+Tags: contact form 7, gravity forms, woocommerce, whatsapp, notifications
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Get your website's form submissions on WhatsApp, SMS, Telegram, Slack, Teams or email within seconds.
+Get your website's form submissions and paid WooCommerce orders on WhatsApp, SMS, Telegram, Slack, Teams or email within seconds.
 
 == Description ==
 
-Formcrier sends every enquiry from your website's forms straight to your phone, so you can reply while the customer is still on your site.
+Formcrier sends every enquiry from your website's forms, and every paid WooCommerce order, straight to your phone, so you can reply while the customer is still on your site.
 
-The plugin sends submissions from your server, so ad blockers and caching can't get in the way. It works with:
+The plugin sends from your server, so ad blockers and caching can't get in the way. It works with:
 
 * Contact Form 7
 * Gravity Forms
@@ -23,8 +23,11 @@ The plugin sends submissions from your server, so ad blockers and caching can't 
 * Fluent Forms
 * Elementor Pro forms
 * Formidable Forms
+* WooCommerce (one alert for each order once it's paid)
 
-Choose which forms send alerts, and where they go, in your Formcrier dashboard or on the plugin's settings screen.
+Choose which forms send alerts, and where they go, in your Formcrier dashboard or on the plugin's settings screen. WooCommerce orders appear there as one more form, "WooCommerce orders", so you can switch it on or off and route it like the others.
+
+WooCommerce alerts go out only when an order is paid: a card payment as soon as the gateway confirms it, and a bank transfer or cheque when you mark the order as processing or completed. Pending, failed, cancelled and on-hold orders send nothing, and an order is never sent twice. Your checkout and payment gateways are not changed.
 
 You need a Formcrier account. It's free for 10 alerts a month, with unlimited email alerts and no card needed; paid plans add more alerts, sites and destinations. [Create an account](https://formcrier.com/register?utm_source=wordpress-plugin&utm_medium=plugin&utm_campaign=readme).
 
@@ -35,6 +38,7 @@ This plugin connects to Formcrier, a service run by Coysh Digital Ltd (UK), at h
 Once you've added a key, the plugin sends:
 
 * **When a visitor submits a form you've switched on** (or one Formcrier hasn't seen yet): the form's name and the visitor's answers, the page the form was on, and the visitor's IP address and browser. Passwords, payment card numbers, and security and captcha tokens are removed before sending. Formcrier uses the IP address and browser only for spam checks and stores them only as a salted hash.
+* **When a WooCommerce order is paid** (if the "WooCommerce orders" form is switched on): the order number and total, the items bought, the customer's name, email address and phone number, how they paid, a link to the order in your admin, and the IP address and browser the customer ordered from. Card details are never part of this, because WooCommerce doesn't hold them.
 * **When you save your key, open the settings screen, save a form in your form plugin, and twice a day:** the names and field labels of your forms (never their answers), so they appear in your dashboard and the plugin knows which are switched on. The key is checked at the same time.
 * **When you press Send test alert or switch a form on or off:** just that request.
 
@@ -83,6 +87,9 @@ No. Submissions are sent after the visitor has their answer.
 3. Recent sends: what was sent to Formcrier, and anything waiting to be sent again.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: alerts for paid WooCommerce orders. One alert for each order, only once it's paid, never twice.
 
 = 1.0.0 =
 * First release.

@@ -29,7 +29,7 @@ Choose which forms send alerts, and where they go, in your Formcrier dashboard o
 
 WooCommerce alerts go out only when an order is paid: a card payment as soon as the gateway confirms it, and a bank transfer or cheque when you mark the order as processing or completed. Pending, failed, cancelled and on-hold orders send nothing, and an order is never sent twice. Your checkout and payment gateways are not changed.
 
-You need a Formcrier account. It's free for 10 alerts a month, with unlimited email alerts and no card needed; paid plans add more alerts, sites and destinations. [Create an account](https://formcrier.com/register?utm_source=wordpress-plugin&utm_medium=plugin&utm_campaign=readme).
+You need a Formcrier account. It's free for 10 alerts a month, with email alerts included (unlimited within fair use) and no card needed; paid plans add more alerts, sites and destinations. [Create an account](https://formcrier.com/register?utm_source=wordpress-plugin&utm_medium=plugin&utm_campaign=readme).
 
 == External services ==
 
@@ -37,7 +37,7 @@ This plugin connects to Formcrier, a service run by Coysh Digital Ltd (UK), at h
 
 Once you've added a key, the plugin sends:
 
-* **When a visitor submits a form you've switched on** (or one Formcrier hasn't seen yet): the form's name and the visitor's answers, the page the form was on, and the visitor's IP address and browser. Passwords, payment card numbers, and security and captcha tokens are removed before sending. Formcrier uses the IP address and browser only for spam checks and stores them only as a salted hash.
+* **When a visitor submits a form you've switched on** (or one Formcrier hasn't seen yet): the form's name and the visitor's answers, the page the form was on, and the visitor's IP address and browser. Passwords, payment card numbers, and security and captcha tokens are removed before sending. Formcrier uses the IP address only to slow down abuse and keeps just a one-way code made with a key that changes daily, never the address itself. The browser's user agent is stored with the submission.
 * **When a WooCommerce order is paid** (if the "WooCommerce orders" form is switched on): the order number and total, the items bought, the customer's name, email address and phone number, how they paid, a link to the order in your admin, and the IP address and browser the customer ordered from. Card details are never part of this, because WooCommerce doesn't hold them.
 * **When you save your key, open the settings screen, save a form in your form plugin, and twice a day:** the names and field labels of your forms (never their answers), so they appear in your dashboard and the plugin knows which are switched on. The key is checked at the same time.
 * **When you press Send test alert or switch a form on or off:** just that request.
@@ -62,7 +62,7 @@ To keep the key out of the database, add it to wp-config.php instead:
 
 = Is it free? =
 
-The plugin is free, and so is a Formcrier account for up to 10 alerts a month on one site. Email alerts are unlimited on every plan. Paid plans start at £5 a month.
+The plugin is free, and so is a Formcrier account for up to 10 alerts a month on one site. Email alerts are included on every plan, unlimited within fair use. Paid plans start at £5 a month.
 
 = Do I need a WhatsApp Business account? =
 
